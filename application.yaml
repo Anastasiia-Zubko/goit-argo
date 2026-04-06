@@ -1,0 +1,78 @@
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: nginx
+  namespace: infra-tools
+spec:
+  project: default
+  source:
+    # Nginx Helm chart repository
+    repoURL: https://charts.bitnami.com/bitnami
+    chart: nginx
+    targetRevision: 15.0.0
+    helm:
+      releaseName: nginx
+      values: |
+        # Replica count for Nginx deployment
+        replicaCount: 1
+        
+        # Container image
+        image:
+          registry: docker.io
+          repository: bitnami/nginx
+          tag: 1.25.3
+        
+        # Service configuration
+        service:
+          type: ClusterIP
+          port: 80
+        
+        # Resource limits
+        resources:
+          limits:
+            cpu: 500m
+            memory: 512Mi
+          requests:
+            cpu: 250m
+            memory: 256Mi
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: application
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+        
+        # Autoscaling
+        autoscaling:
+          enabled: false
+  
+  destination:
+    # Use the in-cluster Kubernetes API server
+    server: https://kubernetes.default.svc
+    
+    # Deploy to 'application' namespace
+    namespace: application
+  
+  syncPolicy:
+    # Automatic synchronization
+    automated:
+      # Prune resources that are no longer in Git
+      prune: true
+      # Self-heal: revert manual changes to match Git
+      selfHeal: true
+    
+    # Sync options
+    syncOptions:
+      # Create the namespace if it doesn't exist
+      - CreateNamespace=true
+    
+    # Retry policy
+    retry:
+      limit: 5
+      backoff:
+        duration: 5s
+        factor: 2
+        maxDuration: 3m
